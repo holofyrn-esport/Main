@@ -3,6 +3,7 @@ import { firebaseConfig } from './firebase-config.js';
 const params = new URLSearchParams(location.search);
 const overlayMode = params.has('overlay');
 const ROOM_KEY = 'broadcastHubRoomId';
+const MODE_KEY = 'broadcastHubMode';
 const createRoomId = () => globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
 const roomId = overlayMode
   ? (params.get('room') || '')
@@ -117,14 +118,35 @@ if (!appConfigured) {
         const authenticated = Boolean(user && !user.isAnonymous);
         document.body.classList.toggle('broadcast-authenticated', authenticated);
         document.documentElement.classList.toggle('broadcast-auth-page', !authenticated);
+        document.body.classList.remove('broadcast-mode-select', 'broadcast-mode-official', 'broadcast-mode-independent');
+        if (authenticated) document.body.classList.add(`broadcast-mode-${sessionStorage.getItem(MODE_KEY) || 'select'}`);
         const userLabel = document.getElementById('broadcast-user-label');
         if (userLabel) userLabel.textContent = authenticated ? (user.email || user.uid) : '';
+        const independentLabel = document.getElementById('broadcast-user-label-independent');
+        if (independentLabel) independentLabel.textContent = authenticated ? (user.email || user.uid) : '';
         emit('hub-auth-state', { loading: false, authenticated, email: authenticated ? user.email || '' : '' });
         if (authenticated) refreshAccess(user).catch(error => setStatus(`A Broadcast szoba nem tölthető be: ${explainFirebaseError(error)}`, 'error'));
       });
       document.getElementById('broadcast-logout')?.addEventListener('click', async () => {
-        try { await authApi.signOut(auth); }
+        try { sessionStorage.removeItem(MODE_KEY); await authApi.signOut(auth); }
         catch (error) { setStatus(`A kijelentkezés nem sikerült: ${explainFirebaseError(error)}`, 'error'); }
+      });
+      document.querySelectorAll('[data-broadcast-mode]').forEach(button => button.addEventListener('click', () => {
+        const mode = button.dataset.broadcastMode;
+        if (!['official', 'independent'].includes(mode)) return;
+        sessionStorage.setItem(MODE_KEY, mode);
+        document.body.classList.remove('broadcast-mode-select', 'broadcast-mode-official', 'broadcast-mode-independent');
+        document.body.classList.add(`broadcast-mode-${mode}`);
+      }));
+      document.addEventListener('click', async event => {
+        if (event.target.closest('[data-broadcast-change-mode]')) {
+          sessionStorage.removeItem(MODE_KEY);
+          document.body.classList.remove('broadcast-mode-official', 'broadcast-mode-independent');
+          document.body.classList.add('broadcast-mode-select');
+        } else if (event.target.closest('[data-broadcast-logout]')) {
+          try { sessionStorage.removeItem(MODE_KEY); await authApi.signOut(auth); }
+          catch (error) { setStatus(`Logout failed: ${explainFirebaseError(error)}`, 'error'); }
+        }
       });
     }
 
