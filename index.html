@@ -248,6 +248,7 @@
       mix-blend-mode: screen
     }
 
+    .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
     .brand-type {
       font-size: 24px;
       font-weight: 900;
@@ -2015,7 +2016,8 @@
         margin-left: 0
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: 20px
       }
 
@@ -2189,7 +2191,8 @@
         font-size: 15px
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: 19px
       }
 
@@ -2472,7 +2475,8 @@
         font-size: 12px
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: 16px
       }
     }
@@ -2573,7 +2577,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header">
     <div class="header-inner"><a class="brand" href="#/" aria-label="HoloFyrn Esports home"><img
-          src="assets/HoloSmall.png" width="1254" height="1254" alt=""><span class="brand-type">HOLOFYRN<small>ESPORTS</small></span></a><button
+          src="assets/HolologoMAIN.png?v=20261205" width="1254" height="1254" alt="" class="brand-main-logo"><span class="brand-type">HOLOFYRN<small>ESPORTS</small></span></a><button
         class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"
         aria-controls="main-nav"><span></span><span></span><span></span></button>
       <nav id="main-nav" class="main-nav" aria-label="Main navigation"><a href="#/teams/" class=""><span data-en="Teams"
@@ -4531,7 +4535,8 @@
         flex: 0 0 64px
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: 20px
       }
 
@@ -4568,7 +4573,8 @@
         flex-basis: 54px
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: clamp(15px, 3.3vw, 19px)
       }
 
@@ -4752,7 +4758,8 @@
         flex-basis: 46px
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: 14px
       }
 
@@ -5247,7 +5254,8 @@
         flex-basis: 42px
       }
 
-      .brand-type {
+      .brand img.brand-main-logo { object-fit: contain; border-radius: 0; mix-blend-mode: normal; }
+    .brand-type {
         font-size: 13px
       }
 
@@ -5836,7 +5844,94 @@
       #main .two-column .info-panel { min-height: 245px; border-radius: 16px; }
       #main .two-column .info-panel h2 { font-size: clamp(25px,7vw,34px); }
       #main .two-column .info-panel p { max-width: 100%; }
-    }  </style>
+    }
+    .player-profile.container { max-width: 1440px; padding-top: 20px; padding-bottom: 48px; }
+    .player-profile.container:not(.staff-profile) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px 26px; }
+    .player-profile.container:not(.staff-profile) > .breadcrumbs, .player-profile.container:not(.staff-profile) > .profile-grid { grid-column: 1/-1; }
+    .player-profile .profile-grid { grid-template-columns: minmax(280px,.78fr) minmax(0,1.42fr); gap: 38px; margin-top: 16px; }
+    .player-profile .profile-photo { min-height: 480px; height: min(58vw,580px); border: 1px solid rgba(255,35,57,.7); border-radius: 10px; box-shadow: 0 0 35px rgba(147,0,20,.14); }
+    .player-profile .profile-copy { position: relative; padding-top: 0; }
+    .player-profile .profile-copy h1 { margin: 8px 0 0; padding-right: 220px; font-size: clamp(3rem,6vw,5.6rem); line-height: .98; overflow-wrap: anywhere; }
+    .player-game-logo { position: absolute; top: 35px; right: 4px; width: clamp(120px,17vw,220px); height: 80px; object-fit: contain; }
+    .player-profile .profile-role { margin: 5px 0 16px; font-size: clamp(16px,2vw,22px); color: #e0d9da; }
+    .player-profile .profile-divider { display: none; }
+    .player-profile .profile-facts { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 20px 0 12px; }
+    .player-profile .profile-facts-row { display: grid; min-width: 0; padding: 8px; border: 1px solid rgba(255,35,57,.65); border-radius: 10px; background: rgba(0,0,0,.62); }
+    .player-profile .profile-facts-primary { grid-template-columns: repeat(3,minmax(0,1fr)); }
+    .player-profile .profile-facts-secondary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .player-profile .profile-fact { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 4px 12px; }
+    .player-profile .profile-fact + .profile-fact { border-left: 1px solid rgba(255,255,255,.22); }
+    .player-country-flag,.profile-country-flag { width: 42px; height: 42px; flex: 0 0 42px; object-fit: cover; border-radius: 50%; border: 1px solid rgba(255,255,255,.15); }
+    .player-profile .profile-facts .profile-fact-icon { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 42px; height: 42px; flex: 0 0 42px; padding: 0; border: 1px solid rgba(255,35,57,.55); border-radius: 50%; color: #ff304a; line-height: 0; }
+    .profile-fact-symbol { display: block; width: 23px; height: 23px; flex: 0 0 23px; margin: 0; padding: 0; object-fit: contain; }
+    .profile-fact-copy { min-width: 0; }
+    .player-profile .profile-facts span { color: #aaa1a3; font-size: 11px; letter-spacing: .06em; }
+    .player-profile .profile-facts strong { display: block; overflow-wrap: anywhere; font-size: clamp(16px,1.7vw,22px); text-transform: none; }
+    .player-profile .profile-facts-secondary .profile-fact { padding-top: 4px; padding-bottom: 4px; }
+    .player-profile .profile-copy h2 { margin: 16px 0 5px; font-size: 25px; }
+    .profile-about-content { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: stretch; margin-top: 16px; }
+    .profile-about-copy { min-width: 0; }
+    .profile-about-copy h2 { margin-top: 0!important; }
+    .player-social-links { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding-left: 0; border-left: 0; }
+    .player-social-links:empty { display: none; }
+    .player-social-link { position: relative; display: grid; place-items: center; width: 48px; height: 48px; color: #fff; border: 1px solid rgba(255,35,57,.8); border-radius: 12px; background: rgba(0,0,0,.62); transition: background .22s ease, transform .22s cubic-bezier(.2,.8,.2,1), border-color .22s ease, box-shadow .22s ease; }
+    .player-social-link:hover, .player-social-link:focus-visible { z-index: 2; background: rgba(255,35,57,.2); border-color: #ff304a; box-shadow: 0 0 18px rgba(255,35,57,.28); transform: translateX(-4px) scale(1.06); }
+    .player-social-link svg { width: 23px; height: 23px; fill: currentColor; transition: transform .22s ease; }
+    .player-social-link:hover svg, .player-social-link:focus-visible svg { transform: scale(1.12); }
+    .player-social-link::after { content: attr(data-tooltip); position: absolute; top: 50%; right: calc(100% + 10px); z-index: 3; padding: 6px 9px; color: #fff; border: 1px solid rgba(255,35,57,.7); border-radius: 7px; background: #10090b; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(7px,-50%) scale(.96); transition: opacity .18s ease, transform .18s ease; }
+    .player-social-link:hover::after, .player-social-link:focus-visible::after { opacity: 1; transform: translate(0,-50%) scale(1); }
+    .player-profile .profile-bio { margin: 0 0 12px; }
+    .player-profile .player-history-panel { min-width: 0; padding: 16px 20px; border: 1px solid rgba(255,35,57,.62); border-radius: 12px; background: rgba(0,0,0,.56); }
+    .player-profile .player-history-panel h2 { margin: 0 0 8px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,35,57,.45); font-size: 26px; }
+    .player-history-panel p { margin: 8px 0 0; color: #c6b9b9; }
+    .player-achievement-list { display: grid; }
+    .player-achievement-row { display: grid; grid-template-columns: 90px minmax(0,1fr) 55px; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.13); }
+    .player-achievement-row:last-child { border-bottom: 0; }
+    .player-achievement-row>strong { color: #fff; font-size: 18px; }
+    .player-achievement-row div strong,.player-achievement-row div span { display: block; }
+    .player-achievement-row div span { color: #bfb5b6; font-size: 14px; }
+    .player-achievement-row time { text-align: right; color: #d3cbcc; }
+    .player-career-timeline { position: relative; display: grid; gap: 0; margin: 12px 0 0 8px; padding-left: 24px; border-left: 1px solid rgba(255,255,255,.26); }
+    .player-career-entry { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 3px 0 18px; }
+    .player-career-entry:last-child { padding-bottom: 3px; }
+    .player-career-marker { position: absolute; top: 8px; left: -31px; width: 14px; height: 14px; border: 2px solid #ff304a; border-radius: 50%; background: #171011; box-shadow: 0 0 0 3px rgba(255,48,74,.12); }
+    .player-career-copy strong,.player-career-dates { display: block; }
+    .player-career-copy strong { font-size: 17px; }
+    .player-career-dates { margin-top: 3px; color: #c6b9b9; font-size: 14px; }
+    .player-profile .text-link { margin-top: 4px; }
+    @media(max-width:850px) {
+      .player-profile .profile-grid { grid-template-columns: minmax(220px,.7fr) minmax(0,1.3fr); gap: 22px; }
+      .player-profile .profile-photo { min-height: 390px; height: 58vw; }
+      .player-profile .profile-facts-primary { grid-template-columns: repeat(3,minmax(0,1fr)); }
+      .player-profile .profile-fact { gap: 7px; padding-left: 6px; padding-right: 6px; }
+      .player-game-logo { width: 130px; top: 24px; }
+      .player-profile .profile-copy h1 { padding-right: 135px; }
+    }
+    @media(max-width:600px) {
+      .player-profile.container:not(.staff-profile) { grid-template-columns: 1fr; }
+      .player-profile.container { padding-top: 12px; padding-bottom: 28px; }
+      .player-profile .profile-grid { grid-template-columns: 1fr; gap: 18px; }
+      .player-profile .profile-photo { min-height: 0; height: min(112vw,500px); }
+      .player-profile .profile-copy h1 { padding-right: 112px; font-size: clamp(2.5rem,12vw,4rem); }
+      .player-game-logo { top: 28px; width: 105px; height: 55px; }
+      .player-profile .profile-facts { padding: 5px; }
+      .player-profile .profile-facts-primary { grid-template-columns: 1fr; }
+      .player-profile .profile-facts-primary .profile-fact + .profile-fact { border-left: 0; border-top: 1px solid rgba(255,255,255,.15); }
+      .player-profile .profile-facts-secondary .profile-fact { padding-left: 4px; padding-right: 4px; }
+      .player-profile .profile-fact { gap: 7px; padding: 7px 5px; }
+      .profile-country-flag,.profile-fact-icon { width: 34px; height: 34px; flex-basis: 34px; }
+      .player-achievement-row { grid-template-columns: 62px minmax(0,1fr) 38px; gap: 7px; }
+      .player-achievement-row div span { font-size: 12px; }
+      .player-career-entry { flex-direction: column; gap: 2px; }
+      .player-profile .profile-history-panel { padding: 13px; }
+      .profile-about-content { gap: 6px; }
+      .player-social-links { gap: 8px; padding-left: 0; }
+      .player-social-link { width: 42px; height: 42px; border-radius: 10px; }
+    }
+    html[data-theme="light"] .player-profile .profile-facts-row, html[data-theme="light"] .player-profile .player-history-panel { background: rgba(255,255,255,.9); }
+    html[data-theme="light"] .player-profile .profile-facts strong, html[data-theme="light"] .player-achievement-row>strong { color: #211a1a; }
+    html[data-theme="light"] .player-profile .profile-role, html[data-theme="light"] .player-achievement-row div span, html[data-theme="light"] .player-achievement-row time { color: #514548; }
+      </style>
   <template data-route="/players/" data-title="Player | HoloFyrn Esport">
     <section class="player-profile container" id="public-player-profile">
       <p role="status"><span data-en="Loading player…" data-hu="Játékos betöltése…">Loading player…</span></p>
@@ -6118,7 +6213,7 @@
       restoreDiscordSession();
     })();
   </script>
-  <script type="module" src="public-data-v3.js?v=20261128-latest-result"></script>
+  <script type="module" src="public-data-v3.js?v=20261205-player-career"></script>
 </body>
 
 </html>

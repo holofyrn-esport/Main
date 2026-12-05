@@ -570,3 +570,13 @@ body{overflow-x:hidden}
 .competition-manager-row>span{color:var(--muted);font-size:12px}
 @media(max-width:640px){.competition-manager-head-actions{justify-content:flex-start}.competition-manager-row{grid-template-columns:minmax(0,1fr) auto}.competition-manager-row>div{grid-column:1/-1}}
 .player-image-manager-info [data-player-image-remove]{display:block;width:max-content;margin:8px 0 0;position:static}
+.player-career-editor{margin:16px 0;padding:15px;border:1px solid var(--line);border-radius:14px;background:rgba(8,11,16,.48)}
+.player-career-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.player-career-editor-heading h3{margin:0;font-size:16px}
+.player-career-editor-heading p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.player-career-editor-row{display:grid;grid-template-columns:minmax(170px,1.5fr) repeat(2,minmax(130px,1fr)) auto auto;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.player-career-editor-row .field{min-width:0;margin:0}
+.player-career-present{display:flex;align-items:center;gap:6px;min-height:40px;white-space:nowrap;font-size:12px;font-weight:800}
+.player-career-editor-row [data-career-remove]{margin-bottom:3px}
+@media(max-width:760px){.player-career-editor-row{grid-template-columns:repeat(2,minmax(0,1fr))}.player-career-editor-row>[data-career-remove]{justify-self:start}}
+@media(max-width:500px){.player-career-editor-heading{align-items:flex-start;flex-direction:column}.player-career-editor-row{grid-template-columns:1fr}}

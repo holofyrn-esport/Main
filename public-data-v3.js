@@ -127,6 +127,122 @@ function profilePlayer(route, players) {
   return legacy && players.find(player => onTeam(player, 'main') && player.name.toLowerCase() === legacy[1].toLowerCase());
 }
 
+function flagCode(nationality) {
+  const value = String(nationality || '').trim().toLowerCase();
+  const aliases = {magyar:'hu', hungarian:'hu', hungary:'hu', magyarorszag:'hu', magyarország:'hu', british:'gb', 'united kingdom':'gb', angol:'gb', english:'gb', german:'de', német:'de', nemet:'de', france:'fr', french:'fr', francia:'fr', polish:'pl', lengyel:'pl', slovak:'sk', szlovák:'sk', slovakian:'sk', romanian:'ro', román:'ro', romanian:'ro', czech:'cz', cseh:'cz', ukrainian:'ua', ukrán:'ua', ukrainian:'ua', swedish:'se', svéd:'se', spanish:'es', spanyol:'es', italian:'it', olasz:'it', dutch:'nl', holland:'nl', finnish:'fi', finn:'fi', norwegian:'no', norvég:'no', danish:'dk', dán:'dk', serbian:'rs', szerb:'rs', croatian:'hr', horvát:'hr', american:'us', 'united states':'us', canadian:'ca', canadian:'ca', turkish:'tr', török:'tr', törökországi:'tr'};
+  if (/^[a-z]{2}$/.test(value)) return value;
+  return aliases[value] || '';
+}
+
+const resolvedCountryFlags = new Map();
+async function lookupCountryFlagCode(countryName) {
+  const key = String(countryName || '').trim().toLocaleLowerCase();
+  if (!key) return '';
+  if (resolvedCountryFlags.has(key)) return resolvedCountryFlags.get(key);
+  const aliases = flagCode(key);
+  if (aliases) { resolvedCountryFlags.set(key, aliases); return aliases; }
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase();
+  const exact = normalize(key);
+  for (const service of ['translation', 'name', 'demonym']) {
+    try {
+      const response = await fetch(`https://restcountries.com/v3.1/${service}/${encodeURIComponent(key)}?fields=name,cca2,translations,altSpellings,demonyms`, {mode:'cors',credentials:'omit'});
+      if (!response.ok) continue;
+      const countries = await response.json();
+      if (!Array.isArray(countries)) continue;
+      const match = countries.find(country => {
+        const names = [country.name?.common, country.name?.official, ...(country.altSpellings || []), ...Object.values(country.translations || {}).flatMap(item => [item.common, item.official]), ...Object.values(country.demonyms || {}).flatMap(item => [item.m, item.f])];
+        return names.some(name => normalize(name) === exact);
+      });
+      if (match && /^[A-Z]{2}$/i.test(match.cca2 || '')) {
+        const code = match.cca2.toLowerCase(); resolvedCountryFlags.set(key, code); return code;
+      }
+    } catch { /* Continue to the alternate country-name endpoint. */ }
+  }
+  resolvedCountryFlags.set(key, '');
+  return '';
+}
+
+function renderCountryFlag(image, countryName, knownCode = '') {
+  const show = code => {
+    if (!code) { image.hidden = true; return; }
+    image.src = `https://flagcdn.com/w80/${code}.png`;
+    image.hidden = false;
+  };
+  if (knownCode) show(knownCode);
+  else { image.hidden = true; lookupCountryFlagCode(countryName).then(show); }
+}
+
+function addProfileSections(target, player, teams) {
+  const results = (publicData?.results || []).filter(item => teams.includes(item.team) && item.type !== 'league' && (item.placement || item.stage));
+  results.sort((a,b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const achievements = document.createElement('section');
+  achievements.className = 'player-history-panel player-achievements';
+  const achievementHeading = document.createElement('h2');
+  achievementHeading.append(translated('KEY ACHIEVEMENTS', 'FŐBB EREDMÉNYEK'));
+  achievements.append(achievementHeading);
+  if (results.length) {
+    const list = document.createElement('div'); list.className = 'player-achievement-list';
+    for (const result of results) {
+      const row = document.createElement('article'); row.className = 'player-achievement-row';
+      const rank = document.createElement('strong'); rank.className = 'player-achievement-rank'; rank.textContent = result.placement || result.stage;
+      const detail = document.createElement('div'); const event = document.createElement('strong'); event.textContent = result.event || '';
+      const team = document.createElement('span'); team.textContent = teamNames[result.team] || result.teamName || result.team || '';
+      detail.append(event, team);
+      const date = document.createElement('time'); date.textContent = String(result.date || '').slice(0,4);
+      row.append(rank, detail, date); list.append(row);
+    }
+    achievements.append(list);
+  } else {
+    const empty = document.createElement('p'); empty.append(translated('Team results will appear here when available.', 'A csapat eredményei itt jelennek meg, amint elérhetők.')); achievements.append(empty);
+  }
+  const career = document.createElement('section'); career.className = 'player-history-panel player-career';
+  const careerHeading = document.createElement('h2'); careerHeading.append(translated('CAREER', 'KARRIER'));
+  const careerEntries = (Array.isArray(player.career) ? player.career : []).filter(item => item?.team && /^\d{4}-\d{2}-\d{2}$/.test(String(item.startDate || ''))).sort((a,b) => String(b.startDate).localeCompare(String(a.startDate)));
+  career.append(careerHeading);
+  if (careerEntries.length) {
+    const timeline = document.createElement('div'); timeline.className = 'player-career-timeline';
+    for (const item of careerEntries) {
+      const row = document.createElement('article'); row.className = 'player-career-entry';
+      const marker = document.createElement('span'); marker.className = 'player-career-marker'; marker.setAttribute('aria-hidden', 'true');
+      const copy = document.createElement('div'); copy.className = 'player-career-copy';
+      const team = document.createElement('strong'); team.textContent = item.team;
+      const dates = document.createElement('span'); dates.className = 'player-career-dates';
+      const start = String(item.startDate).replace(/-/g, '.');
+      const end = item.present ? (document.documentElement.lang === 'hu' ? 'Jelenleg' : 'Present') : (String(item.endDate || '').replace(/-/g, '.') || '—');
+      dates.textContent = `${start} – ${end}`;
+      copy.append(team, dates); row.append(marker, copy); timeline.append(row);
+    }
+    career.append(timeline);
+  } else {
+    const careerEmpty = document.createElement('p'); careerEmpty.append(translated('Career history coming soon.', 'A karrier adatai hamarosan érkeznek.')); career.append(careerEmpty);
+  }
+  target.append(achievements, career);
+}
+
+function playerSocialLinks(player) {
+  const links = [
+    ['discord', 'Discord', 'M12 2C6.5 2 2 6.5 2 12c0 3.2 1.5 6 3.8 7.8l1.9-1.2c-.6-.4-1.1-.9-1.5-1.5 3.7 1.7 7.9 1.7 11.6 0-.4.6-.9 1.1-1.5 1.5l1.9 1.2c2.3-1.8 3.8-4.6 3.8-7.8 0-5.5-4.5-10-10-10Zm-3.2 12.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.4 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z'],
+    ['x', 'X', 'M18.9 2H22l-6.8 7.8L23.2 22h-6.3L12 14.8 5.7 22H2.5l7.3-8.4L1.8 2h6.5l4.5 6.7L18.9 2Zm-1.1 18h1.7L7.3 3.9H5.5L17.8 20Z'],
+    ['twitch', 'Twitch', 'M4 2h18v13l-5 5h-4l-3 3H7v-3H3V5l1-3Zm2 2L5 6v12h4v3l3-3h5l3-3V4H6Zm5 3h2v6h-2V7Zm5 0h2v6h-2V7Z'],
+    ['youtube', 'YouTube', 'M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15.3V8.7l5.8 3.3-5.8 3.3Z'],
+  ];
+  const container = document.createElement('nav');
+  container.className = 'player-social-links';
+  container.setAttribute('aria-label', document.documentElement.lang === 'hu' ? 'Játékos közösségi linkjei' : 'Player social links');
+  for (const [key, label, path] of links) {
+    const url = player.socials?.[key];
+    if (!url) continue;
+    const anchor = document.createElement('a');
+    anchor.href = url; anchor.target = '_blank'; anchor.rel = 'noopener noreferrer';
+    anchor.className = `player-social-link social-${key}`; anchor.setAttribute('aria-label', label); anchor.dataset.tooltip = label;
+    const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true'); icon.setAttribute('focusable', 'false');
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path'); shape.setAttribute('d', path); icon.append(shape);
+    anchor.append(icon); container.append(anchor);
+  }
+  return container;
+}
+
 function renderProfile(route, players) {
   const player = profilePlayer(route, players);
   const target = document.querySelector('#main .player-profile');
@@ -178,6 +294,11 @@ function renderProfile(route, players) {
   eyebrow.append(document.createElement('i'), translated('PLAYER PROFILE', 'JÁTÉKOSPROFIL'));
   const title = document.createElement('h1');
   title.textContent = player.name;
+  const rocketLeagueLogo = document.createElement('img');
+  rocketLeagueLogo.className = 'player-game-logo';
+  rocketLeagueLogo.src = 'assets/rocket-league-logo-white.png';
+  rocketLeagueLogo.alt = 'Rocket League';
+  rocketLeagueLogo.decoding = 'async';
   const role = document.createElement('p');
   role.className = 'profile-role';
   const roleLabels = {player:['Rocket League player','Rocket League játékos'],sub:['Substitute','Cserejátékos'],coach:['Coach','Edző'],manager:['Manager','Menedzser']};
@@ -186,17 +307,31 @@ function renderProfile(route, players) {
   divider.className = 'profile-divider';
   const facts = document.createElement('div');
   facts.className = 'profile-facts';
-  for (const [en, hu, value] of [['TEAM', 'CSAPAT', team], ['ROLE', 'SZEREPKÖR', player.role || null]]) {
-    const fact = document.createElement('div');
-    const label = document.createElement('span');
-    label.append(translated(en, hu));
-    const content = document.createElement('strong');
-    if (value) content.textContent = value;
-    else content.append(translated('Player', 'Játékos'));
-    fact.append(label, content);
-    facts.append(fact);
+  const firstFactRow = document.createElement("div"); firstFactRow.className = "profile-facts-row profile-facts-primary";
+  const secondFactRow = document.createElement("div"); secondFactRow.className = "profile-facts-row profile-facts-secondary";
+  facts.append(firstFactRow, secondFactRow);
+  const flagCodes = {magyar:"hu",hungarian:"hu",hungary:"hu",british:"gb",english:"gb",german:"de",német:"de",french:"fr",francia:"fr",polish:"pl",lengyel:"pl",slovak:"sk",slovák:"sk",romanian:"ro",czech:"cz",ukrainian:"ua",swedish:"se",spanish:"es",italian:"it",dutch:"nl",finnish:"fi",norwegian:"no",danish:"dk",serbian:"rs",croatian:"hr",american:"us",canadian:"ca",turkish:"tr"};
+  const nationality = String(player.nationality || "").trim();
+  const countryCode = /^[a-z]{2}$/i.test(nationality) ? nationality.toLowerCase() : (flagCodes[nationality.toLowerCase()] || "");
+  const highestPeak = [player.peak1s, player.peak2s, player.peak3s].map(Number).filter(value => Number.isFinite(value) && value > 0).sort((a,b) => b-a)[0];
+  const roleFactLabels = {player:["Player","J\u00e1t\u00e9kos"],sub:["Substitute","Cserej\u00e1t\u00e9kos"],coach:["Coach","Edz\u0151"],manager:["Manager","Menedzser"]};
+  const roleLabel = roleFactLabels[rosterRole(player.role)] || roleFactLabels.player;
+  const entries = [["AGE","KOR",player.age ? String(player.age) : "","calendar"],["NATIONALITY","NEMZETIS\u00c9G",nationality,countryCode],["MMR","MMR",highestPeak ? String(highestPeak) : "","rank"],["TEAM","CSAPAT",team,""],["ROLE","SZEREPK\u00d6R",roleLabel,""]];
+  for (const [index, [en, hu, value, icon]] of entries.entries()) {
+    const fact = document.createElement("div"); fact.className = "profile-fact";
+    if (en === "NATIONALITY" && nationality) { const flag = document.createElement("img"); flag.className = "profile-country-flag"; flag.alt = nationality; flag.loading = "lazy"; renderCountryFlag(flag, nationality, icon); fact.append(flag); }
+    else if (icon) { const symbol = document.createElement("span"); symbol.className = `profile-fact-icon is-${icon}`; symbol.setAttribute("aria-hidden", "true"); const image = document.createElement("img"); image.className = "profile-fact-symbol"; image.src = icon === "calendar" ? "assets/calendar-days.svg" : "assets/chart-column-increasing.svg"; image.alt = ""; symbol.append(image); fact.append(symbol); }
+    const text = document.createElement("div"); text.className = "profile-fact-copy";
+    const label = document.createElement("span"); label.append(translated(en, hu));
+    const content = document.createElement("strong");
+    if (en === "ROLE") content.append(translated(...value));
+    else if (value) content.textContent = value;
+    else content.textContent = "—";
+    text.append(label, content); fact.append(text); (index < 3 ? firstFactRow : secondFactRow).append(fact);
   }
   const aboutTitle = document.createElement('h2');
+  const aboutHeading = document.createElement('div'); aboutHeading.className = 'profile-about-heading';
+  aboutHeading.append(aboutTitle, playerSocialLinks(player));
   aboutTitle.append(translated('About the player', 'A játékosról'));
   const hasZemstaBio = selectedTeam === 'academy' && player.name.trim().toLowerCase() === 'zemsta';
   const hasKenzBio = player.name.trim().toLowerCase() === 'kenz';
@@ -260,9 +395,15 @@ function renderProfile(route, players) {
   backLink.className = 'text-link';
   backLink.href = back;
   backLink.append(translated('Back to team', 'Vissza a csapathoz'), document.createTextNode(' ↗'));
-  copy.append(eyebrow, title, role, divider, facts, aboutTitle, about, backLink);
+  const aboutContent = document.createElement('div'); aboutContent.className = 'profile-about-content';
+  const aboutCopy = document.createElement('div'); aboutCopy.className = 'profile-about-copy';
+  const socialLinks = aboutHeading.querySelector('.player-social-links');
+  aboutCopy.append(aboutTitle, about, backLink);
+  aboutContent.append(aboutCopy, socialLinks);
+  copy.append(eyebrow, title, rocketLeagueLogo, divider, facts, aboutContent);
   grid.append(photo, copy);
   target.replaceChildren(breadcrumbs, grid);
+  addProfileSections(target, player, playerTeams(player));
   document.title = `${player.name} | HoloFyrn Esport`;
 }
 

@@ -11,6 +11,12 @@ export function publicHoloFyrnData(data = {}) {
     if (/^https:\/\/[^\s]+$/i.test(image)) return image.slice(0, 2048);
     return /^assets\/[A-Za-z0-9_./-]+$/i.test(image) && !image.includes('..') ? image.slice(0, 300) : '';
   };
+  const socialUrl = (value, hosts) => {
+    try {
+      const url = new URL(str(value));
+      return url.protocol === 'https:' && hosts.some(host => url.hostname === host || url.hostname.endsWith(`.${host}`)) ? url.href.slice(0, 2048) : '';
+    } catch { return ''; }
+  };
   const dateParts = row => {
     if (row?.startsAtUtc) {
       const date = new Date(row.startsAtUtc);
@@ -55,6 +61,22 @@ export function publicHoloFyrnData(data = {}) {
     teamRoles: Object.fromEntries(Object.entries(player.teamRoles || {}).filter(([team, role]) => team.length <= 80 && typeof role === 'string').map(([team, role]) => [team, str(role).slice(0, 80)])),
     role: str(player.position || player.role).slice(0, 80),
     nationality: str(player.nationality).slice(0, 80),
+    age: (typeof player.age === 'number' || /^\d{1,3}$/.test(str(player.age))) && Number.isInteger(Number(player.age)) && Number(player.age) >= 0 && Number(player.age) <= 120 ? Number(player.age) : null,
+    socials: {
+      discord: socialUrl(player.discordUrl, ['discord.com', 'discord.gg']),
+      x: socialUrl(player.xUrl, ['x.com', 'twitter.com']),
+      twitch: socialUrl(player.twitchUrl, ['twitch.tv']),
+      youtube: socialUrl(player.youtubeUrl, ['youtube.com', 'youtu.be']),
+    },
+    career: rows(player.career).slice(0, 30).map(item => ({
+      team: str(item.team).slice(0, 120),
+      startDate: /^\d{4}-\d{2}-\d{2}$/.test(str(item.startDate)) ? str(item.startDate) : '',
+      endDate: /^\d{4}-\d{2}-\d{2}$/.test(str(item.endDate)) ? str(item.endDate) : '',
+      present: item.present === true,
+    })).filter(item => item.team && item.startDate),
+    peak1s: /^\d{1,5}$/.test(String(player.peak1s ?? '').trim()) ? String(player.peak1s).trim() : '',
+    peak2s: /^\d{1,5}$/.test(String(player.peak2s ?? '').trim()) ? String(player.peak2s).trim() : '',
+    peak3s: /^\d{1,5}$/.test(String(player.peak3s ?? '').trim()) ? String(player.peak3s).trim() : '',
     bio: bioEn.slice(0,1000), bioEn, bioHu,
     imageUrl:/^https:\/\//i.test(str(player.imageUrl))?str(player.imageUrl).slice(0,2048):'',
   };});
