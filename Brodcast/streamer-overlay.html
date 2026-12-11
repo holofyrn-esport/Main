@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#08080a">
   <title>HoloFyrn Stream Overlay</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="streamer-editor.css?v=4">
+  <link rel="stylesheet" href="streamer-editor.css?v=5">
   <style>html,body{width:100%;height:100%;margin:0;overflow:hidden;background:transparent!important}body{font-family:Inter,Arial,sans-serif}.streamer-output-root{width:100vw;height:100vh}.streamer-output-root>.streamer-canvas{width:100%;height:100%;aspect-ratio:auto;container-type:size}.streamer-art{background-color:transparent}</style>
 </head>
 <body>
   <main class="streamer-output-root" id="streamer-output" aria-label="HoloFyrn streamer overlay"></main>
   <script type="module">
-    import { renderStreamerOverlay } from './streamer-overlay-render.js?v=4';
+    import { renderStreamerOverlay } from './streamer-overlay-render.js?v=5';
     const root = document.getElementById('streamer-output');
     try {
       const encoded = new URLSearchParams(location.search).get('config') || '';

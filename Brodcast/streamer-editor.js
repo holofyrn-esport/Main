@@ -1,4 +1,4 @@
-import { renderStreamerOverlay } from './streamer-overlay-render.js?v=4';
+import { renderStreamerOverlay } from './streamer-overlay-render.js?v=5';
 
 const STORAGE_KEY = 'holofyrnIndependentOverlay_v1';
 const defaultConfig = () => ({
@@ -8,7 +8,8 @@ const defaultConfig = () => ({
   scenes: {
     starting: { enabled: true, eyebrow: '', title: 'STREAM STARTING', highlight: 'SOON', subtitle: 'STAY TUNED', showTitle: true, animateTitle: true },
     brb: { enabled: true, eyebrow: 'BE RIGHT', title: 'BE RIGHT', highlight: 'BACK', subtitle: 'STAY TUNED', showTitle: true },
-    ending: { enabled: true, eyebrow: 'STREAM', title: 'THANKS', highlight: 'FOR WATCHING', subtitle: 'SEE YOU NEXT TIME', showTitle: true }
+    ending: { enabled: true, eyebrow: 'STREAM', title: 'THANKS', highlight: 'FOR WATCHING', subtitle: 'SEE YOU NEXT TIME', showTitle: true },
+    smiHud: { enabled: true, eyebrow: '', title: '', highlight: '', subtitle: '', showTitle: false, streamerName: 'Streamer neve', cameraEnabled: true, cameraX: 4, cameraY: 50, cameraWidth: 24, cameraHeight: 25, nameplateEnabled: true, nameplateText: 'HOLOFYRN STREAMER', boostEnabled: true, boostValue: 75, boostLabel: 'BOOST', boostLogoEnabled: true, sponsorsEnabled: true, faqzyEnabled: true, eightySixEnabled: true, sponsorAnimation: true }
   },
   widgets: [
     { key: 'username', label: 'USERNAME', icon: '♟', enabled: true },
@@ -51,12 +52,18 @@ if (independent) {
       <div class="streamer-actions"><button id="streamer-save" class="button button-primary" type="button">BEÁLLÍTÁSOK MENTÉSE</button><button id="streamer-copy-link" class="button button-secondary" type="button">OBS LINK MÁSOLÁSA ↗</button></div><p id="streamer-save-status" class="streamer-save-status" role="status" aria-live="polite"></p><p class="streamer-hint">Az OBS-link tartalmazza az overlay beállításait, így külön böngészőforrásként is használható.</p>
     </div><section class="streamer-preview-card"><div class="streamer-preview-head"><b>Élő előnézet</b><span>16:9 · HOLOFYRN STREAM HUD</span></div><div class="streamer-canvas-wrap"><div id="streamer-preview"></div></div><p class="streamer-section-label">JELENET ELŐNÉZET</p><div id="streamer-scene-tabs" class="streamer-actions"></div><p class="streamer-hint">A minta a HoloFyrn piros-fekete overlay stílusát követi. A kapcsolók az OBS overlayen is érvényesülnek.</p></section></div>
   </div>`;
+  independent.querySelector('#streamer-scene-settings').insertAdjacentHTML('afterend', `<div id="streamer-hud-settings" class="streamer-hud-settings"><p class="streamer-section-label">SMI HUD BEÁLLÍTÁSOK</p><p class="streamer-hint">A webcam külön OBS-forrás. Tedd az overlay alá, és igazítsd az X/Y/szélesség/magasság értékekhez.</p>
+    <label class="streamer-check"><input type="checkbox" data-hud-prop="cameraEnabled"> Webcam keret</label><div class="streamer-hud-grid"><label>X (%)<input type="number" min="0" max="90" data-hud-prop="cameraX"></label><label>Y (%)<input type="number" min="0" max="90" data-hud-prop="cameraY"></label><label>Szélesség (%)<input type="number" min="8" max="70" data-hud-prop="cameraWidth"></label><label>Magasság (%)<input type="number" min="8" max="70" data-hud-prop="cameraHeight"></label></div>
+    <label class="streamer-check"><input type="checkbox" data-hud-prop="nameplateEnabled"> HoloFyrn névpanel</label><div class="streamer-field"><label>Streamer neve</label><input type="text" maxlength="28" data-hud-prop="streamerName"></div><div class="streamer-field"><label>Panel felirata</label><input type="text" maxlength="32" data-hud-prop="nameplateText"></div>
+    <label class="streamer-check"><input type="checkbox" data-hud-prop="boostEnabled"> Egyedi boost panel</label><label class="streamer-check"><input type="checkbox" data-hud-prop="boostLogoEnabled"> HoloFyrn logó a boost panelen</label><div class="streamer-hud-grid"><label>Boost (%)<input type="number" min="0" max="100" data-hud-prop="boostValue"></label><label>Boost felirat<input type="text" maxlength="12" data-hud-prop="boostLabel"></label></div>
+    <label class="streamer-check"><input type="checkbox" data-hud-prop="sponsorsEnabled"> Szponzor animáció</label><label class="streamer-check"><input type="checkbox" data-hud-prop="faqzyEnabled"> Faqzy logó</label><label class="streamer-check"><input type="checkbox" data-hud-prop="eightySixEnabled"> 86 logó</label><label class="streamer-check"><input type="checkbox" data-hud-prop="sponsorAnimation"> Belépő animáció</label>
+  </div>`);
 }
 
 const $ = id => document.getElementById(id);
 const escapeAttribute = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 let activeScene = config.activeScene || 'starting';
-const scenes = [ ['starting', 'Starting soon'], ['brb', 'Be right back'], ['ending', 'Ending'] ];
+const scenes = [ ['starting', 'Starting soon'], ['brb', 'Be right back'], ['ending', 'Ending'], ['smiHud', 'SMI HUD'] ];
 const persist = () => { config.activeScene = activeScene; localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); if ($('streamer-preview')) renderStreamerOverlay($('streamer-preview'), config); };
 function fieldRow(item, collection) {
   return `<div class="streamer-event-setting"><label><input type="checkbox" data-collection="${collection}" data-key="${item.key}" data-prop="enabled" ${item.enabled ? 'checked' : ''}> ${item.key.toUpperCase()}</label><input type="text" aria-label="${item.key} felirat" data-collection="${collection}" data-key="${item.key}" data-prop="label" value="${escapeAttribute(item.label)}"><input type="color" aria-label="${item.key} színe" data-collection="${collection}" data-key="${item.key}" data-prop="color" value="${/^#[0-9a-f]{6}$/i.test(item.color || '') ? item.color : config.palette.accent}"></div>`;
@@ -89,6 +96,11 @@ function render() {
   $('streamer-countdown-minutes').value = config.countdown.minutes;
   $('streamer-countdown-seconds').value = config.countdown.seconds;
   $('streamer-scene-settings').innerHTML = scenes.map(([key, label]) => `<div class="streamer-event-setting"><label><input type="checkbox" data-scene-enabled="${key}" ${config.scenes[key].enabled ? 'checked' : ''}> ${label}</label><button type="button" class="button button-secondary" data-select-scene="${key}" aria-label="${label} előnézete">Szerkeszt</button><span></span></div>`).join('');
+  const hud = config.scenes.smiHud;
+  $('streamer-hud-settings').hidden = activeScene !== 'smiHud';
+  document.querySelectorAll('[data-hud-prop]').forEach(input => { const val = hud[input.dataset.hudProp]; input.value = val ?? ''; if (input.type === 'checkbox') input.checked = val !== false; });
+  ['streamer-eyebrow','streamer-title-text','streamer-highlight','streamer-subtitle'].forEach(id => { const field = $(id)?.closest('.streamer-field'); if (field) field.hidden = activeScene === 'smiHud'; });
+  $('streamer-show-title').closest('.streamer-check').hidden = activeScene === 'smiHud';
   $('streamer-widget-settings').innerHTML = config.widgets.map(item => fieldRow(item, 'widgets')).join('');
   $('streamer-scene-tabs').innerHTML = scenes.filter(([key]) => config.scenes[key].enabled).map(([key, label]) => `<button class="button ${key === activeScene ? 'button-primary' : 'button-secondary'}" type="button" data-select-scene="${key}">${label.toUpperCase()}</button>`).join('');
   const label = $('streamer-user-label');
@@ -122,6 +134,7 @@ document.addEventListener('input', event => {
   else if (target.id === 'streamer-sponsor-label') config.sponsorLabel = target.value;
   else if (target.id === 'streamer-live-label') config.liveLabel = target.value;
   else if (target.id === 'streamer-viewer-label') config.viewerLabel = target.value;
+  else if (target.matches('[data-hud-prop]')) { const prop = target.dataset.hudProp; config.scenes.smiHud[prop] = target.type === 'checkbox' ? target.checked : target.type === 'number' ? Math.max(Number(target.min), Math.min(Number(target.max), Number(target.value) || 0)) : target.value; }
   else return;
   persist();
 });
