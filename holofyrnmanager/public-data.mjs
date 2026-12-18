@@ -138,7 +138,8 @@ export function publicHoloFyrnData(data = {}) {
     const home=teamName(str(item.teamId||item.team||'main'));
     upcomingMatches.push({date,time:/^\d{2}:\d{2}$/.test(str(item.dateTime).slice(11,16))?str(item.dateTime).slice(11,16):'',home:home.slice(0,100),away:opponent.slice(0,100),title:title.slice(0,100),type:/league/i.test(type)?'League':'Tournament'});
   }
-  const news = rows(data.managerV8?.news).filter(item => item.status === 'published' && str(item.titleEn || item.title) && str(item.summaryEn || item.summary)).map(item => ({
+  const newsRows=rows(data.managerV8?.news).map((item,index)=>({item,index})),hasManualNewsOrder=newsRows.some(({item})=>item.order!==undefined&&item.order!==null&&Number.isFinite(Number(item.order)));
+  const news = newsRows.filter(({item}) => item.status === 'published' && str(item.titleEn || item.title) && str(item.summaryEn || item.summary)).sort((a,b)=>hasManualNewsOrder?(Number.isFinite(Number(a.item.order))?Number(a.item.order):Number.MAX_SAFE_INTEGER)-(Number.isFinite(Number(b.item.order))?Number(b.item.order):Number.MAX_SAFE_INTEGER):a.index-b.index).map(({item}) => ({
     id:str(item.id).slice(0,100), titleEn:str(item.titleEn || item.title).slice(0,140), titleHu:str(item.titleHu || item.titleEn || item.title).slice(0,140), category:str(item.category || 'NEWS').slice(0,40),
     summaryEn:str(item.summaryEn || item.summary).slice(0,280), summaryHu:str(item.summaryHu || item.summaryEn || item.summary).slice(0,280), bodyEn:str(item.bodyEn || item.body).slice(0,8000), bodyHu:str(item.bodyHu || item.bodyEn || item.body).slice(0,8000), imageUrl:/^(https:\/\/|\/assets\/)/i.test(str(item.imageUrl)) ? str(item.imageUrl).slice(0,2048) : '', publishedAt:str(item.publishedAt).slice(0,32),
     ctaLabel:str(item.ctaLabel || (item.id === 'site-rocket-league-teams' ? 'Explore Teams' : '')).slice(0,60),
