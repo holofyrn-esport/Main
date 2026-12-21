@@ -12,7 +12,7 @@
   if(!Array.isArray(settings.seriesWins))settings.seriesWins=[0,0];
   settings.seriesWins=settings.seriesWins.slice(0,2).map(value=>Math.max(0,Number(value)||0));while(settings.seriesWins.length<2)settings.seriesWins.push(0);
   if(!Array.isArray(settings.endedMatches))settings.endedMatches=[];
-  let socket, retryTimer, connected=false, hasGameData=false, goalTimer;
+  let socket, retryTimer, connected=false, hasGameData=false, goalTimer, lastGoalEvent=null;
   const match = {homeScore:0,awayScore:0,clock:'--:--',players:[[],[]],watchedPlayer:null,lastScorer:'',winner:null,replaying:false,replayGoal:null};
   const safeImage=(img,src)=>{if(!img)return;img.src=src||'';img.style.visibility=src?'visible':'hidden'};
   function renderPlayerLists(){
@@ -92,11 +92,30 @@
   function renderLiveHud(){
     for(const [id,value] of Object.entries({'hud-home-score':match.homeScore,'out-home-score':match.homeScore,'hud-away-score':match.awayScore,'out-away-score':match.awayScore,'hud-clock':match.clock,'out-clock':match.clock}))setTextIfChanged(id,value);
     renderPlayerLists();
+    renderWatchedPlayer();
     const state=$('preview-data-state');if(state){const label=hasGameData?'LIVE':'VÁRAKOZÁS';setTextIfChanged('preview-data-state',label);state.classList.toggle('is-live',hasGameData)}
     // Game HUD does not need scene rendering. Other scene layouts refresh at 4 Hz.
     if(screenMode!=='game'&&Date.now()-lastSceneTick>=250){lastSceneTick=Date.now();renderScene()}
   }
   let screenMode=new URLSearchParams(location.search).get('screen')||'game';
+  if(!Number(settings.startAt))settings.startAt=Date.now()+10*60*1000;
+  const startControl=document.createElement('label');startControl.className='start-time-control';startControl.style.cssText='display:flex;align-items:center;gap:8px;margin-top:10px;color:#aeb2bb;font-size:9px';startControl.innerHTML='Adás kezdési ideje <input type="datetime-local" style="padding:6px;background:#17191f;border:1px solid #343740;border-radius:3px;color:#fff;font-size:10px">';
+  const startInput=startControl.querySelector('input');startInput.value=new Date(Number(settings.startAt)-new Date(Number(settings.startAt)).getTimezoneOffset()*60000).toISOString().slice(0,16);
+  startInput.addEventListener('change',()=>{settings.startAt=new Date(startInput.value).getTime();saveSettings();renderScene()});
+  document.querySelector('.screen-picker')?.append(startControl);
+  setInterval(()=>{if(screenMode==='intermission')renderScene()},1000);
+  function renderWatchedPlayer(){
+    const player=match.watchedPlayer;
+    for(const prefix of ['hud-','out-']){
+      const panel=$(prefix+'player-pov'),boost=$(prefix+'pov-boost');
+      panel?.classList.toggle('is-hidden',!player);boost?.classList.toggle('is-hidden',!player);
+      if(!player)continue;
+      const color=Number(player.TeamNum)===1?settings.awayColor:settings.homeColor;
+      panel.style.setProperty('--pov-color',color);boost.style.setProperty('--pov-color',color);
+      for(const [key,value] of Object.entries({name:player.Name||'PLAYER',score:player.Score,goals:player.Goals,assists:player.Assists,saves:player.Saves,shots:player.Shots,'boost-value':player.Boost}))setTextIfChanged(prefix+'pov-'+key,key==='name'?value:Math.round(Number(value)||0));
+      boost.style.setProperty('--pov-boost',`${Math.max(0,Math.min(100,Number(player.Boost)||0))}%`);
+    }
+  }
   function renderScene(){
     const sceneTargets=[$('broadcast-scene'),$('preview-broadcast-scene')].filter(Boolean);if(!sceneTargets.length)return;
     const queryLanguage=new URLSearchParams(location.search).get('lang');
@@ -121,6 +140,29 @@
     const teamBlock=i=>`<article class="scene-team" style="--team:${colors[i]}"><img src="${safe(settings[i?'awayLogo':'homeLogo'])}" alt=""><h2>${safe(names[i])}</h2><strong>${displayScores[i]}</strong></article>`;
     const scenes={game:'',goal:`<div class="scene-card goal-card"><small>ROCKET LEAGUE · GOAL</small><h1>GÓL!</h1><p>${safe(previewDemo?'JUICY':match.lastScorer||'Várakozás a gólra')}</p><b>${safe(displayClock)}</b></div>`,win:`<div class="scene-card winner-card"><small>MECCS VÉGE</small><h1>GYŐZTES</h1>${displayWinner===null?'<p>A győztes a meccs végén jelenik meg.</p>':teamBlock(displayWinner)}<p>${safe(displayWinner===null?'':names[displayWinner])}</p></div>`,postgame:`<div class="scene-card"><small>POST GAME · ${safe(displayClock)}</small><h1>MECCS STATISZTIKÁK</h1><div class="scene-teams">${teamBlock(0)}${teamBlock(1)}</div><table><thead><tr><th>JÁTÉKOS</th><th>PONT</th><th>GÓL</th><th>GÓLP.</th><th>VÉDÉS</th><th>LÖVÉS</th></tr></thead><tbody>${statsTable||'<tr><td colspan="6">A játékosadatok a Stats API-ból érkeznek.</td></tr>'}</tbody></table></div>`,series:`<div class="scene-card"><small>POST SERIES · BO${settings.bestOf}</small><h1>SOROZAT STATISZTIKÁK</h1><div class="scene-teams">${teamBlock(0)}${teamBlock(1)}</div><div class="series-count">${previewDemo?'2':settings.seriesWins[0]} <i>—</i> ${previewDemo?'1':settings.seriesWins[1]}</div><table><thead><tr><th>JÁTÉKOS</th><th>PONT</th><th>GÓL</th><th>GÓLP.</th><th>VÉDÉS</th><th>LÖVÉS</th></tr></thead><tbody>${seriesTable||'<tr><td colspan="6">Az első meccs után jelennek meg.</td></tr>'}</tbody></table></div>`,mvp:`<div class="scene-card mvp-card"><small>SOROZAT MVP</small><h1>${safe(seriesPlayers[0]?.Name||players[0]?.Name||'MVP')}</h1><p>${seriesPlayers.length?'A sorozat összesített Stats API adatai alapján':'A játékosadatok a Stats API-ból érkeznek.'}</p><div class="mvp-stats">${['Score','Goals','Assists','Saves','Shots','Demolitions'].map((key,i)=>`<span><b>${Number((seriesPlayers[0]||players[0])?.[key])||0}</b>${['PONT','GÓL','GÓLP.','VÉDÉS','LÖVÉS','DEMÓ'][i]}</span>`).join('')}</div></div>`,caster:`<div class="scene-card caster-card"><small>HOLOFYRN BROADCAST</small><h1>CASTER KÉPERNYŐ</h1><div class="scene-teams">${teamBlock(0)}<b class="versus-mark">VS</b>${teamBlock(1)}</div><p>${safe(displayClock)} · GAME ${settings.seriesWins[0]+settings.seriesWins[1]+1} · BO${settings.bestOf}</p><footer>A játékállás és az óra a Rocket League Stats API-ból érkezik.</footer></div>`,intermission:`<div class="scene-card intermission-card"><small>HOLOFYRN ESPORTS</small><h1>SZÜNET</h1><div class="scene-teams">${teamBlock(0)}${teamBlock(1)}</div><p>FOLYTATÁS HAMAROSAN</p><footer>GAME ${settings.seriesWins[0]+settings.seriesWins[1]+1} · BO${settings.bestOf}</footer></div>`};
     let markup=scenes[screenMode]??scenes.game;
+    if(screenMode==='win'){
+      const winnerIndex=displayWinner??0,winnerSide=winnerIndex?'away':'home',winnerColor=colors[winnerIndex];
+      markup=`<section class="winner-victory-card" style="--winner-color:${winnerColor}"><div class="winner-watermark">HOLOFYRN</div><div class="winner-main"><small class="winner-overline">MATCH</small><h1>WINNER</h1><div class="winner-team-boxes"><div class="winner-logo-box"><img src="${safe(settings[winnerSide+'Logo'])}" alt="${safe(names[winnerIndex])} logó"></div><div class="winner-name-box"><span>${language==='en'?'WINNER':'GYŐZTES'}</span><strong>${safe(names[winnerIndex])}</strong><small>${safe(settings[winnerSide+'Tag'])}</small></div></div></div><i class="winner-corner winner-corner-top"></i><i class="winner-corner winner-corner-bottom"></i></section>`;
+    }
+    if(screenMode==='result'){
+      const finalWins=previewDemo?[3,2]:settings.seriesWins;
+      const finalWinner=finalWins[0]===finalWins[1]?null:finalWins[0]>finalWins[1]?0:1;
+      const resultTitle=finalWinner===null?(language==='en'?'SERIES COMPLETE':'SOROZAT VÉGE'):(finalWinner===0?(language==='en'?'VICTORY':'GYŐZELEM'):(language==='en'?'DEFEAT':'VERESÉG'));
+      const resultLabel=finalWinner===null?(language==='en'?'FINAL SERIES SCORE':'VÉGSŐ SOROZATÁLLÁS'):(language==='en'?`${names[finalWinner]} WINS THE SERIES`:`${names[finalWinner]} NYERTE A SOROZATOT`);
+      const resultTeam=i=>`<div class="final-result-team ${i?'final-result-away':'final-result-home'}" style="--result-team:${colors[i]}"><img src="${safe(settings[i?'awayLogo':'homeLogo'])}" alt=""><div><h2>${safe(names[i])}</h2><small>${safe(settings[i?'awayTag':'homeTag'])}</small></div><strong>${finalWins[i]}</strong></div>`;
+      markup=`<section class="final-result-card" style="--winner:${finalWinner===null?'#f31830':colors[finalWinner]};--result-home:${colors[0]};--result-away:${colors[1]}"><div class="final-result-watermark">HOLOFYRN</div><header class="final-result-top"><div class="final-result-brand"><img src="assets/HolologoMAIN.png" alt=""><b>HOLOFYRN</b><small>ESPORTS</small></div><span>${language==='en'?'ROCKET LEAGUE · OFFICIAL':'ROCKET LEAGUE · HIVATALOS'}</span><b>BO${settings.bestOf}</b></header><div class="final-result-copy"><small>${language==='en'?'FINAL SERIES RESULT':'VÉGSŐ SOROZATEREDMÉNY'}</small><h1>${resultTitle}</h1><p>${safe(resultLabel)}</p></div><div class="final-result-match">${resultTeam(0)}<div class="final-result-vs"><small>${language==='en'?'SERIES':'SOROZAT'}</small><b>—</b><span>${language==='en'?'FINAL':'VÉGEREDMÉNY'}</span></div>${resultTeam(1)}</div><footer><span>${language==='en'?'OFFICIAL BROADCAST':'HIVATALOS KÖZVETÍTÉS'}</span></footer></section>`;
+    }
+    if(screenMode==='intermission'){
+      const target=Number(settings.startAt)||0,remaining=Math.max(0,target-Date.now());
+      const hh=String(Math.floor(remaining/3600000)).padStart(2,'0'),mm=String(Math.floor(remaining%3600000/60000)).padStart(2,'0'),ss=String(Math.floor(remaining%60000/1000)).padStart(2,'0');
+      const logoMarkup=i=>`<div class="start-logo" style="--team:${colors[i]}"><img src="${safe(settings[i?'awayLogo':'homeLogo'])}" alt=""></div>`;
+      const teamMarkup=i=>`<div class="start-team-name start-${i?'away':'home'}-name"><h2>${safe(names[i])}</h2><small>${safe(settings[i?'awayTag':'homeTag']||'ESPORTS')}</small></div>`;
+      markup=`<section class="start-screen"><div class="start-brand"><img src="assets/HolologoMAIN.png" alt="HoloFyrn"><span>HOLOFYRN <b>ESPORTS</b></span></div><div class="start-kicker">${language==='en'?'COMING UP NEXT':'HAMAROSAN KEZDÜNK'}</div><div class="start-match">${teamMarkup(0)}${logoMarkup(0)}<div class="start-versus"><small>MECCS ${settings.seriesWins[0]+settings.seriesWins[1]+1} · BO${settings.bestOf}</small><strong>VS</strong></div>${logoMarkup(1)}${teamMarkup(1)}</div><div class="start-countdown-label">${language==='en'?'STREAM STARTS IN':'ADÁSKEZDÉSIG'}</div><div class="start-countdown">${hh}:${mm}:${ss}</div></section>`;
+    }
+    if(screenMode==='interview-home'||screenMode==='interview-away'){
+      const teamIndex=screenMode==='interview-away'?1:0,team=teamIndex?'away':'home',teamColor=colors[teamIndex];
+      markup=`<section class="interview-scene ${teamIndex?'interview-away':'interview-home'}" style="--interview-color:${teamColor}"><div class="interview-pattern"></div><header class="interview-topline"><span>INTERJÚ</span><i></i><strong><b>${safe(names[teamIndex])}</b><small>${safe(settings[team+'Tag'])}</small></strong></header><main class="interview-composition"><div class="interview-video-frame" aria-label="Interjú videó helye"><span>INTERJÚ VIDEÓ</span><i></i><i></i><i></i><i></i></div><aside class="interview-info"><div class="interview-live">● ÉLŐ INTERJÚ</div><div class="interview-name-caption">INTERJÚALANY</div><div class="interview-name-slot" aria-label="Interjúalany neve"></div><div class="interview-prompt">${language==='en'?'POST MATCH INTERVIEW':'MECCS UTÁNI INTERJÚ'}</div><div class="interview-accent"></div></aside></main><footer class="interview-footer"><span>HOLOFYRN ESPORTS</span><b>ROCKET LEAGUE</b><span>OFFICIAL BROADCAST</span></footer></section>`;
+    }
     if(language==='en'){
       const translations={'GÓL!</h1>':'GOAL!</h1>','Várakozás a gólra':'Waiting for a goal','MECCS VÉGE':'GAME OVER','GYŐZTES':'WINNER','A győztes a meccs végén jelenik meg.':'Winner will appear when the match ends.','MECCS STATISZTIKÁK':'POST GAME STATS','SOROZAT STATISZTIKÁK':'SERIES STATS','JÁTÉKOS':'PLAYER','PONT':'SCORE','GÓL':'GOALS','GÓLP.':'ASSISTS','VÉDÉS':'SAVES','LÖVÉS':'SHOTS','A játékosadatok a Stats API-ból érkeznek.':'Player stats will appear when data arrives from the Stats API.','Az első meccs után jelennek meg.':'Stats will appear after the first game.','SOROZAT MVP':'SERIES MVP','A sorozat összesített Stats API adatai alapján':'Based on aggregated Stats API data for the series','DEMÓ':'DEMOS','CASTER KÉPERNYŐ':'CASTER SCREEN','A játékállás és az óra a Rocket League Stats API-ból érkezik.':'Score and clock are provided by the Rocket League Stats API.','SZÜNET':'INTERMISSION','FOLYTATÁS HAMAROSAN':'COMING UP NEXT'};
       for(const [hu,en] of Object.entries(translations))markup=markup.split(hu).join(en);
@@ -128,7 +170,7 @@
     sceneTargets.forEach(scene=>{if(scene.innerHTML!==markup)scene.innerHTML=markup});
     const canvas=document.querySelector('.preview-canvas');if(canvas)canvas.dataset.screen=screenMode;
     document.querySelectorAll('.screen-picker [data-screen]').forEach(button=>button.classList.toggle('selected',button.dataset.screen===screenMode));
-    const screenName=$('preview-screen-name');if(screenName)screenName.textContent=({game:language==='en'?'MATCH HUD':'MECCS HUD',goal:language==='en'?'GOAL':'GÓL',win:language==='en'?'WINNER':'GYŐZTES',postgame:language==='en'?'POST GAME':'MECCS STATISZTIKA',series:language==='en'?'SERIES STATS':'SOROZAT STATISZTIKA',mvp:'MVP',caster:'CASTER',intermission:language==='en'?'INTERMISSION':'SZÜNET'})[screenMode]||'MECCS HUD';
+    const screenName=$('preview-screen-name');if(screenName)screenName.textContent=({game:language==='en'?'MATCH HUD':'MECCS HUD',goal:language==='en'?'GOAL':'GÓL',win:language==='en'?'WINNER':'GYŐZTES',postgame:language==='en'?'POST GAME':'MECCS STATISZTIKA',series:language==='en'?'SERIES STATS':'SOROZAT STATISZTIKA',mvp:'MVP',caster:'CASTER',intermission:language==='en'?'INTERMISSION':'SZÜNET','interview-home':language==='en'?'HOME INTERVIEW':'INTERJÚ · HAZAI CSAPAT','interview-away':language==='en'?'AWAY INTERVIEW':'INTERJÚ · VENDÉGCSAPAT'})[screenMode]||'MECCS HUD';
     document.body.dataset.screen=screenMode;document.body.dataset.language=language;document.documentElement.lang=language;
   }
   function drawSeriesDots(container,wins,count,color){if(!container)return;container.replaceChildren(...Array.from({length:count},(_,i)=>{const dot=document.createElement('i');dot.style.setProperty('--dot-color',color);if(i<wins)dot.classList.add('won');return dot}))}
@@ -178,7 +220,7 @@
       const target=targetInfo?.Name?players.find(p=>p.Name===targetInfo.Name&&Number(p.TeamNum)===Number(targetInfo.TeamNum)&&Number(p.Shortcut)===Number(targetInfo.Shortcut))||players.find(p=>p.Name===targetInfo.Name&&Number(p.TeamNum)===Number(targetInfo.TeamNum))||players.find(p=>p.Name===targetInfo.Name)||null:null;
       match.watchedPlayer=target;
       renderLiveHud();
-    }else if(message.Event==='GoalScored'){const team=Number(data.Scorer?.TeamNum);if(team===0)match.homeScore++;else if(team===1)match.awayScore++;render();showGoal(data)}
+    }else if(message.Event==='GoalScored'){const team=Number(data.Scorer?.TeamNum),key=`${team}:${data.Scorer?.Name||''}:${Math.round(Number(data.GoalSpeed)||0)}`,now=Date.now();if(lastGoalEvent?.key===key&&now-lastGoalEvent.time<10000)return;lastGoalEvent={key,time:now};if(team===0)match.homeScore++;else if(team===1)match.awayScore++;render();showGoal(data)}
     else if(message.Event==='GoalReplayStart'){match.replaying=true;document.querySelectorAll('.goal-toast').forEach(toast=>toast.classList.remove('visible'));updateReplayHud()}
     else if(message.Event==='GoalReplayEnd'){match.replaying=false;updateReplayHud()}
     else if(message.Event==='MatchEnded')recordSeriesWinner(data);
