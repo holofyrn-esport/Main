@@ -95,7 +95,9 @@
     renderWatchedPlayer();
     const state=$('preview-data-state');if(state){const label=hasGameData?'LIVE':'VÁRAKOZÁS';setTextIfChanged('preview-data-state',label);state.classList.toggle('is-live',hasGameData)}
     // Game HUD does not need scene rendering. Other scene layouts refresh at 4 Hz.
-    if(screenMode!=='game'&&Date.now()-lastSceneTick>=250){lastSceneTick=Date.now();renderScene()}
+    // Non-game screens contain tables and artwork. Rebuilding their entire DOM
+    // four times a second while the Stats API streams updates wastes CPU in OBS.
+    if(screenMode!=='game'&&Date.now()-lastSceneTick>=1000){lastSceneTick=Date.now();renderScene()}
   }
   let screenMode=new URLSearchParams(location.search).get('screen')||'game';
   if(!Number(settings.startAt))settings.startAt=Date.now()+10*60*1000;
