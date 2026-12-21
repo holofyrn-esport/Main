@@ -12,7 +12,7 @@
   if(!Array.isArray(settings.seriesWins))settings.seriesWins=[0,0];
   settings.seriesWins=settings.seriesWins.slice(0,2).map(value=>Math.max(0,Number(value)||0));while(settings.seriesWins.length<2)settings.seriesWins.push(0);
   if(!Array.isArray(settings.endedMatches))settings.endedMatches=[];
-  let socket, retryTimer, connected=false, hasGameData=false, goalTimer, lastGoalEvent=null;
+  let socket, retryTimer, connected=false, hasGameData=false, goalTimer, lastGoalEvent=null, lastReplayEndedAt=0;
   const match = {homeScore:0,awayScore:0,clock:'--:--',players:[[],[]],watchedPlayer:null,lastScorer:'',winner:null,replaying:false,replayGoal:null};
   const safeImage=(img,src)=>{if(!img)return;img.src=src||'';img.style.visibility=src?'visible':'hidden'};
   function renderPlayerLists(){
@@ -114,7 +114,10 @@
       if(!player)continue;
       const color=Number(player.TeamNum)===1?settings.awayColor:settings.homeColor;
       panel.style.setProperty('--pov-color',color);boost.style.setProperty('--pov-color',color);
+      const teamName=Number(player.TeamNum)===1?(settings.awayName||'AWAY'):(settings.homeName||'HOME');
       for(const [key,value] of Object.entries({name:player.Name||'PLAYER',score:player.Score,goals:player.Goals,assists:player.Assists,saves:player.Saves,shots:player.Shots,'boost-value':player.Boost}))setTextIfChanged(prefix+'pov-'+key,key==='name'?value:Math.round(Number(value)||0));
+      setTextIfChanged(prefix+'pov-team',teamName);
+      const teamLabel=$(prefix+'pov-team');if(teamLabel)teamLabel.style.color=color;
       boost.style.setProperty('--pov-boost',`${Math.max(0,Math.min(100,Number(player.Boost)||0))}%`);
     }
   }
@@ -222,9 +225,9 @@
       const target=targetInfo?.Name?players.find(p=>p.Name===targetInfo.Name&&Number(p.TeamNum)===Number(targetInfo.TeamNum)&&Number(p.Shortcut)===Number(targetInfo.Shortcut))||players.find(p=>p.Name===targetInfo.Name&&Number(p.TeamNum)===Number(targetInfo.TeamNum))||players.find(p=>p.Name===targetInfo.Name)||null:null;
       match.watchedPlayer=target;
       renderLiveHud();
-    }else if(message.Event==='GoalScored'){const team=Number(data.Scorer?.TeamNum),key=`${team}:${data.Scorer?.Name||''}:${Math.round(Number(data.GoalSpeed)||0)}`,now=Date.now();if(lastGoalEvent?.key===key&&now-lastGoalEvent.time<10000)return;lastGoalEvent={key,time:now};if(team===0)match.homeScore++;else if(team===1)match.awayScore++;render();showGoal(data)}
-    else if(message.Event==='GoalReplayStart'){match.replaying=true;document.querySelectorAll('.goal-toast').forEach(toast=>toast.classList.remove('visible'));updateReplayHud()}
-    else if(message.Event==='GoalReplayEnd'){match.replaying=false;updateReplayHud()}
+    }else if(message.Event==='GoalScored'){const now=Date.now();if(match.replaying||now-lastReplayEndedAt<2500)return;const team=Number(data.Scorer?.TeamNum),key=`${team}:${data.Scorer?.Name||''}:${Math.round(Number(data.GoalSpeed)||0)}`;if(lastGoalEvent?.key===key&&now-lastGoalEvent.time<10000)return;lastGoalEvent={key,time:now};if(team===0)match.homeScore++;else if(team===1)match.awayScore++;render();showGoal(data)}
+    else if(message.Event==='GoalReplayStart'){match.replaying=true;clearTimeout(goalTimer);document.querySelectorAll('.goal-toast').forEach(toast=>toast.classList.remove('visible'));updateReplayHud()}
+    else if(message.Event==='GoalReplayEnd'){match.replaying=false;lastReplayEndedAt=Date.now();document.querySelectorAll('.goal-toast').forEach(toast=>toast.classList.remove('visible'));updateReplayHud()}
     else if(message.Event==='MatchEnded')recordSeriesWinner(data);
     else if(message.Event==='MatchCreated'){if(settings.seriesWins.some(wins=>wins>=Math.ceil(Number(settings.bestOf)/2))){settings.seriesWins=[0,0];settings.endedMatches=[];settings.seriesPlayerStats={};saveSettings();render();window.hubCloud?.publish({...settings})}}
     else if(message.Event==='MatchInitialized'){match.homeScore=0;match.awayScore=0;match.clock='5:00';match.players=[[],[]];match.watchedPlayer=null;match.winner=null;match.replaying=false;match.replayGoal=null;updateReplayHud();render()}

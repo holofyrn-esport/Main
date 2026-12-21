@@ -6,8 +6,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#090a0c">
   <title>Broadcast HUB · Rocket League HUD</title>
-  <link rel="stylesheet" href="style.css?v=overlay-performance-20261221">
-  <link rel="stylesheet" href="streamer-editor.css?v=overlay-performance-20261221">
+  <link rel="stylesheet" href="style.css?v=pov-replay-fix-20261221">
+  <link rel="stylesheet" href="streamer-editor.css?v=pov-replay-fix-20261221">
   <style>
     html.broadcast-auth-page #setup {
       display: none !important
@@ -511,7 +511,7 @@ WebPort=49124</pre>
               <div id="away-players" class="players"></div>
             </div>
             <aside class="player-pov-panel is-hidden" id="hud-player-pov"><small>PLAYER POV</small><strong
-                id="hud-pov-name">PLAYER</strong>
+                id="hud-pov-name">PLAYER</strong><em id="hud-pov-team"></em>
               <div><span>SCORE <b id="hud-pov-score">0</b></span><span>GOALS <b
                     id="hud-pov-goals">0</b></span><span>ASSISTS <b id="hud-pov-assists">0</b></span><span>SAVES <b
                     id="hud-pov-saves">0</b></span><span>SHOTS <b id="hud-pov-shots">0</b></span></div>
@@ -571,7 +571,7 @@ WebPort=49124</pre>
       <div id="out-away-players" class="players"></div>
     </div>
     <aside class="player-pov-panel is-hidden" id="out-player-pov"><small>PLAYER POV</small><strong
-        id="out-pov-name">PLAYER</strong>
+        id="out-pov-name">PLAYER</strong><em id="out-pov-team"></em>
       <div><span>SCORE <b id="out-pov-score">0</b></span><span>GOALS <b id="out-pov-goals">0</b></span><span>ASSISTS <b
             id="out-pov-assists">0</b></span><span>SAVES <b id="out-pov-saves">0</b></span><span>SHOTS <b
             id="out-pov-shots">0</b></span></div>
@@ -606,9 +606,9 @@ WebPort=49124</pre>
         VÁLASZTÁSHOZ</button>
     </article>
   </section>
-  <script type="module" src="cloud-sync.js?v=overlay-performance-20261221"></script>
-  <script src="script.js?v=overlay-performance-20261221"></script>
-  <script type="module" src="streamer-editor.js?v=overlay-performance-20261221"></script>
+  <script type="module" src="cloud-sync.js?v=pov-replay-fix-20261221"></script>
+  <script src="script.js?v=pov-replay-fix-20261221"></script>
+  <script type="module" src="streamer-editor.js?v=pov-replay-fix-20261221"></script>
 </body>
 
 </html>
